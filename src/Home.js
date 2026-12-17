@@ -1,16 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AREA_PATHS } from './congestionLogic';
 
 function Home() {
   const navigate = useNavigate();
 
   const handleSelectArea = (areaName) => {
-    const areaMap = {
-      '食堂': 'syokudo',
-      '大浴場': 'daiyokujo',
-      'コミュニティスペース': 'communitySpace',
-    };
-    const path = areaMap[areaName] || areaName; // Fallback in case mapping not found
+    const path = AREA_PATHS[areaName] || areaName; // Fallback in case mapping not found
     navigate(`/congestion/${path}`);
   };
 
