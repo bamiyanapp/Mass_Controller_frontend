@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 
 import human1 from './img/human1.png';
 import human2 from './img/human2.png';
@@ -29,6 +29,8 @@ function Congestion() {
     communitySpace: 'コミュニティスペース',
   };
   const displayAreaName = areaMapReverse[area] || area;
+  // 知らないエリア名（古いブックマークや打ち間違い）では、混雑の取得も「今行く」の記録もしない
+  const isKnownArea = Object.prototype.hasOwnProperty.call(areaMapReverse, area);
 
   const [congestion, setCongestion] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -135,6 +137,7 @@ setChartData([...futureData.reverse()]);
   }, [API_ENDPOINT, displayAreaName]);
 
   useEffect(() => {
+    if (!isKnownArea) return undefined;
     fetchCongestion();
     const ws = new WebSocket(WS_ENDPOINT);
     ws.onopen = () => console.log('WebSocket接続成功');
@@ -142,7 +145,7 @@ setChartData([...futureData.reverse()]);
     ws.onclose = () => console.log('WebSocket切断');
     ws.onerror = (err) => console.error('WebSocketエラー:', err);
     return () => ws.close();
-  }, [fetchCongestion, WS_ENDPOINT]);
+  }, [fetchCongestion, WS_ENDPOINT, isKnownArea]);
 
   const handleGoNow = async () => {
     try {
@@ -160,6 +163,16 @@ setChartData([...futureData.reverse()]);
       console.error('送信エラー:', error);
     }
   };
+
+  if (!isKnownArea) {
+    return (
+      <div className="App">
+        <h1>エリアが見つかりません</h1>
+        <p>URLが正しいか確認するか、エリア選択から選び直してください。</p>
+        <Link to="/">エリア選択へ戻る</Link>
+      </div>
+    );
+  }
 
   return (
     <div
