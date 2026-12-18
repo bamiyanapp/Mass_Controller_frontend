@@ -31,6 +31,7 @@ function Congestion() {
   const displayAreaName = areaMapReverse[area] || area;
 
   const [congestion, setCongestion] = useState(null);
+  const [fetchError, setFetchError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [iconPositions, setIconPositions] = useState([]);
   const [chartData, setChartData] = useState([]);
@@ -54,6 +55,7 @@ function Congestion() {
 
       console.log('取得データ:', data); // ← logの代わりに出力
 
+      setFetchError(false);
       setCongestion(data.length.toString());
 
       const now = new Date();
@@ -129,6 +131,7 @@ setChartData([...futureData.reverse()]);
 
     } catch (error) {
       console.error('データ取得エラー:', error);
+      setFetchError(true);
     } finally {
       setIsLoading(false);
     }
@@ -155,9 +158,11 @@ setChartData([...futureData.reverse()]);
         fetchCongestion();
       } else {
         console.error(`記録失敗: ${response.status}`);
+        setFetchError(true);
       }
     } catch (error) {
       console.error('送信エラー:', error);
+      setFetchError(true);
     }
   };
 
@@ -186,6 +191,12 @@ setChartData([...futureData.reverse()]);
         {displayAreaName} の混雑状況
       </h1>
 
+      {fetchError && (
+        <p role="alert" style={{ color: 'white', fontWeight: 'bold', textShadow: '0 0 10px black' }}>
+          混雑状況の取得または記録に失敗しました。通信状態を確認して、もう一度お試しください。
+          <button className="button-style" onClick={fetchCongestion}>再試行</button>
+        </p>
+      )}
       {isLoading ? <p style={{ color: 'white' }}>読み込み中...</p> : (
         <>
           <p style={{ color: 'white', fontWeight: 'bold' }}>混雑具合: {congestion}</p>
