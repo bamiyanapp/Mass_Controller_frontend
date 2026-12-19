@@ -16,6 +16,7 @@ import communitySpaceImg from './img/communitySpace.jpg';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer
 } from 'recharts';
+import { AREA_NAMES, buildFutureChartData, opacityForSecondsAgo } from './congestionLogic';
 
 const humanIcons = [human1, human2, human3, human4, human5, human6, human7];
 
@@ -23,14 +24,9 @@ function Congestion() {
   const { area } = useParams();
   const navigate = useNavigate();
 
-  const areaMapReverse = {
-    syokudo: '食堂',
-    daiyokujo: '大浴場',
-    communitySpace: 'コミュニティスペース',
-  };
-  const displayAreaName = areaMapReverse[area] || area;
+  const displayAreaName = AREA_NAMES[area] || area;
   // 知らないエリア名（古いブックマークや打ち間違い）では、混雑の取得も「今行く」の記録もしない
-  const isKnownArea = Object.prototype.hasOwnProperty.call(areaMapReverse, area);
+  const isKnownArea = Object.prototype.hasOwnProperty.call(AREA_NAMES, area);
 
   const [congestion, setCongestion] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -63,23 +59,7 @@ function Congestion() {
         const itemTime = new Date(item.time);
         const secondsAgo = (now - itemTime) / 1000;
 
-        let opacity = 1;
-
-        if (secondsAgo > 60) {
-          opacity = 0.1; // 60秒以上前はほぼ見えない
-        } else if (secondsAgo > 50) {
-          opacity = 0.2;
-        } else if (secondsAgo > 40) {
-          opacity = 0.4;
-        } else if (secondsAgo > 30) {
-          opacity = 0.6;
-        } else if (secondsAgo > 20) {
-          opacity = 0.75;
-        } else if (secondsAgo > 10) {
-          opacity = 0.9;
-        } else {
-          opacity = 1;
-        }
+        const opacity = opacityForSecondsAgo(secondsAgo);
 
         return {
           x: Math.random() * window.innerWidth,
@@ -90,44 +70,7 @@ function Congestion() {
       });
       setIconPositions(positions);
 
-    // 15分ごとの集計データを生成
-   // 今後30分間のスロット（5分おき）ごとに、何人がその時間にまだ残っているかを計
-   
-const predictedPast = new Array(6).fill(0); // 過去30分の5分ごとの押下数
-const predictedFuture = new Array(6).fill(0); // 今後30分間に滞在している人数
-
-data.forEach(item => {
-  const itemTime = new Date(item.time);
-  const minutesSince = (now - itemTime) / (1000 * 60);
-
-  if (minutesSince >= 0 && minutesSince <= 1.5) {
-    const index = Math.floor(minutesSince / 0.25); // どの過去スロットか
-    predictedPast[index]++;
-  }
-});
-
-// 過去データを元に、各未来スロットの人数を累積加算
-for (let i = 0; i < predictedFuture.length; i++) {
-  for (let j = i; j < predictedPast.length; j++) {
-    predictedFuture[i] += predictedPast[j];
-  }
-}
-
-
-
-
-const futureData = predictedFuture.map((count, index) => {
-  const start = (index + 1) * 0.25;
-  return {
-    name: `${start}分後`,
-    実績: 0,
-    予測: count,
-  };
-});
-
-setChartData([...futureData.reverse()]);
-
-
+      setChartData(buildFutureChartData(data, now));
 
     } catch (error) {
       console.error('データ取得エラー:', error);
