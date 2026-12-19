@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('エリア選択画面が表示される', () => {
+  window.history.pushState({}, '', '/Mass_Controller_frontend/');
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByText('エリアを選んでください')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '食堂' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '大浴場' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'コミュニティスペース' })).toBeInTheDocument();
 });
