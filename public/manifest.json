@@ -1,6 +1,7 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "混雑状況",
+  "name": "混雑状況 | Mass Controller",
+  "lang": "ja",
   "icons": [
     {
       "src": "favicon.ico",
