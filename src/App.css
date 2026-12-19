@@ -135,3 +135,25 @@ p {
   max-width: 600px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
+
+/* キーボード操作で、どのボタンにいるか分かるようにする */
+.button-style:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* 動きを減らす設定では、人のアイコンの移動とボタンの遷移を止める */
+@media (prefers-reduced-motion: reduce) {
+  .human-icon-style {
+    animation: none !important;
+    transition: none;
+  }
+
+  .button-style {
+    transition: none;
+  }
+
+  .button-style:hover {
+    transform: none;
+  }
+}
