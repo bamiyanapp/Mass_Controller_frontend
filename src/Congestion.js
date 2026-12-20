@@ -139,8 +139,8 @@ function Congestion() {
       }}
     >
       <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 2 }}>
-        <button className="button-style" onClick={() => navigate(-1)}>← 戻る</button>
-        <button className="button-style" onClick={handleGoNow}>今行く</button>
+        <button type="button" className="button-style" onClick={() => navigate(-1)}>← 戻る</button>
+        <button type="button" className="button-style" onClick={handleGoNow}>今行く</button>
       </div>
 
       <h1 style={{ marginTop: '80px', color: 'white', textShadow: '0 0 10px black' }}>
@@ -150,18 +150,19 @@ function Congestion() {
       {fetchError && (
         <p role="alert" style={{ color: 'white', fontWeight: 'bold', textShadow: '0 0 10px black' }}>
           混雑状況の取得または記録に失敗しました。通信状態を確認して、もう一度お試しください。
-          <button className="button-style" onClick={fetchCongestion}>再試行</button>
+          <button type="button" className="button-style" onClick={fetchCongestion}>再試行</button>
         </p>
       )}
 
-      {isLoading ? <p style={{ color: 'white' }}>読み込み中...</p> : (
+      {isLoading ? <p role="status" style={{ color: 'white' }}>読み込み中...</p> : (
         <>
-          <p style={{ color: 'white', fontWeight: 'bold' }}>混雑具合: {congestion}</p>
+          <p aria-live="polite" style={{ color: 'white', fontWeight: 'bold' }}>混雑具合: {congestion}</p>
           {iconPositions.map((pos, i) => (
             <img
               key={i}
               src={pos.icon}
-              alt="icon"
+              alt=""
+              aria-hidden="true"
               style={{
                 position: 'absolute',
                 left: pos.x,
