@@ -13,9 +13,9 @@ function Home() {
   return (
     <div className="Home">
       <h1>エリアを選んでください</h1>
-      <button className="button-style" onClick={() => handleSelectArea('食堂')}>食堂</button>
-      <button className="button-style" onClick={() => handleSelectArea('大浴場')}>大浴場</button>
-      <button className="button-style" onClick={() => handleSelectArea('コミュニティスペース')}>コミュニティスペース</button>
+      <button type="button" className="button-style" onClick={() => handleSelectArea('食堂')}>食堂</button>
+      <button type="button" className="button-style" onClick={() => handleSelectArea('大浴場')}>大浴場</button>
+      <button type="button" className="button-style" onClick={() => handleSelectArea('コミュニティスペース')}>コミュニティスペース</button>
     </div>
   );
 }
