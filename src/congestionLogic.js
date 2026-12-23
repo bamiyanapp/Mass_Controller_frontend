@@ -12,6 +12,8 @@ export const AREA_NAMES = Object.fromEntries(
 
 /** 記録からの経過秒数に応じたアイコンの不透明度。古い記録ほど薄く表示する。 */
 export function opacityForSecondsAgo(secondsAgo) {
+  // 時刻が読めない記録（NaN）は、最新の記録のように濃く出さず最も薄くする。
+  if (!Number.isFinite(secondsAgo)) return 0.1;
   if (secondsAgo > 60) return 0.1;
   if (secondsAgo > 50) return 0.2;
   if (secondsAgo > 40) return 0.4;
@@ -30,7 +32,9 @@ export function buildFutureChartData(items, now = new Date()) {
   const slotCount = 6;
   const slotMinutes = 0.25;
   const past = new Array(slotCount).fill(0);
-  items.forEach((item) => {
+  // API応答が配列でない・項目が壊れている場合でも、グラフ描画を落とさない。
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    if (!item || typeof item !== 'object') return;
     const minutesSince = (now - new Date(item.time)) / (1000 * 60);
     if (minutesSince >= 0 && minutesSince <= slotCount * slotMinutes) {
       const index = Math.min(slotCount - 1, Math.floor(minutesSince / slotMinutes));
