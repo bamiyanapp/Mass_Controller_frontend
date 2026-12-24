@@ -1,0 +1,145 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+new file mode 100644
+index 0000000..5be3849
+--- /dev/null
++++ b/.github/workflows/ci.yml
+@@ -0,0 +1,139 @@
++name: CI
++
++on:
++  pull_request:
++  push:
++    branches: [main]
++
++permissions:
++  contents: read
++
++jobs:
++  ci:
++    name: "テストとビルド"
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 20
++          cache: npm
++      - run: npm ci
++      - name: テスト
++        run: npm test -- --watchAll=false
++        env:
++          CI: "true"
++      - name: ビルド
++        run: npm run build
++        env:
++          CI: "false"
++
++  # CIが緑のPRを自動マージする。ただし次は自動マージせず、警告・Job Summary・
++  # PRコメントを残して正常終了し、手動確認に残す（失敗表示にしない）:
++  # - 許可作成者（bamiyanapp・claude[bot]・renovate[bot]・github-actions[bot]）以外
++  # - risk: high ラベル付き
++  # - package.jsonで依存のmajorバージョンが上がる変更（破壊的依存更新）
++  # - .github/workflows/・.github/actions/ の変更（CI・権限そのものの変更）
++  # - 認証・認可・IAM・インフラ・CSP・DB移行系パス
++  # このworkflow自体を追加するPRは .github/workflows/ を含むため自動マージされず、
++  # 人が確認してマージする。
++  merge:
++    name: "自動マージ"
++    needs: ci
++    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
++    runs-on: ubuntu-latest
++    permissions:
++      contents: write
++      pull-requests: write
++      issues: write
++    concurrency:
++      group: merge-queue-${{ github.repository }}
++      cancel-in-progress: false
++    steps:
++      - uses: actions/github-script@v7
++        with:
++          script: |
++            const pr = context.payload.pull_request;
++            const allowedAuthors = ['bamiyanapp', 'claude[bot]', 'renovate[bot]', 'github-actions[bot]'];
++            const reasons = [];
++            if (!allowedAuthors.includes(pr.user.login)) {
++              reasons.push(`許可作成者以外（${pr.user.login}）`);
++            }
++            const labels = pr.labels.map((l) => l.name);
++            if (labels.includes('risk: high')) {
++              reasons.push('risk: high ラベル付き');
++            }
++            const files = await github.paginate(github.rest.pulls.listFiles, {
++              owner: context.repo.owner,
++              repo: context.repo.repo,
++              pull_number: pr.number,
++            });
++            const manualPatterns = [
++              /^\.github\/workflows\//,
++              /^\.github\/actions\//,
++              /(^|\/)(auth|authz|iam|csp|infra|terraform|serverless|template|migration|migrations)(\/|\.|-|_)/i,
++            ];
++            const hit = files.map((f) => f.filename)
++              .filter((name) => manualPatterns.some((p) => p.test(name)));
++            if (hit.length > 0) {
++              reasons.push(`手動確認対象の変更を含む: ${hit.join(', ')}`);
++            }
++            // package.jsonの依存major更新は破壊的依存更新として手動確認に残す
++            const pkg = files.find((f) => f.filename === 'package.json');
++            if (pkg && pkg.patch) {
++              const removed = {};
++              const added = {};
++              for (const line of pkg.patch.split('\n')) {
++                const m = line.match(/^([+-])\s*"([^"]+)":\s*"[^0-9]*(\d+)\./);
++                if (!m) continue;
++                if (m[1] === '-') removed[m[2]] = Number(m[3]);
++                else added[m[2]] = Number(m[3]);
++              }
++              const majors = Object.keys(added)
++                .filter((name) => removed[name] !== undefined && added[name] > removed[name]);
++              if (majors.length > 0) {
++                reasons.push(`依存のmajor更新を含む: ${majors.join(', ')}`);
++              }
++            }
++            if (reasons.length > 0) {
++              const message = `自動マージせず手動確認に残します: ${reasons.join(' / ')}`;
++              core.warning(message);
++              await core.summary.addHeading('自動マージ: 手動確認待ち').addRaw(message).write();
++              const marker = '<!-- automerge-manual-review -->';
++              const comments = await github.paginate(github.rest.issues.listComments, {
++                owner: context.repo.owner,
++                repo: context.repo.repo,
++                issue_number: pr.number,
++              });
++              if (!comments.some((c) => c.body && c.body.includes(marker))) {
++                await github.rest.issues.createComment({
++                  owner: context.repo.owner,
++                  repo: context.repo.repo,
++                  issue_number: pr.number,
++                  body: `${marker}\n${message}`,
++                });
++              }
++              return;
++            }
++            const { data: current } = await github.rest.pulls.get({
++              owner: context.repo.owner,
++              repo: context.repo.repo,
++              pull_number: pr.number,
++            });
++            if (current.state !== 'open') return;
++            await github.rest.pulls.merge({
++              owner: context.repo.owner,
++              repo: context.repo.repo,
++              pull_number: pr.number,
++              merge_method: 'squash',
++              sha: pr.head.sha,
++            });
++            try {
++              await github.rest.git.deleteRef({
++                owner: context.repo.owner,
++                repo: context.repo.repo,
++                ref: `heads/${pr.head.ref}`,
++              });
++            } catch (e) {
++              core.info(`ブランチ削除をスキップ: ${e.message}`);
++            }
